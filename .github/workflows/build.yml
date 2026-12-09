@@ -27,7 +27,16 @@ jobs:
 
       - name: Build
         working-directory: project
-        run: gradle build --no-daemon
+        run: |
+          set +e
+          gradle build --no-daemon > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -E -A3 "error:|What went wrong" build.log | head -60 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit $code
 
       - uses: actions/upload-artifact@v4
         with:
